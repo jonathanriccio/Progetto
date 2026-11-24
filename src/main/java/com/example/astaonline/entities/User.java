@@ -6,6 +6,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import lombok.Data;
 
 import java.math.BigDecimal;
@@ -16,7 +17,7 @@ import java.math.BigDecimal;
 public class User {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.AUTO)
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @Column(nullable = false, unique = true, length = 50)
@@ -31,7 +32,9 @@ public class User {
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal creditoBloccato = BigDecimal.ZERO;
 
-    // Non è un campo: con field access non viene salvato nel database
+    @Version
+    private Long version;
+
     public BigDecimal getCreditoDisponibile() {
         return credito.subtract(creditoBloccato);
     }
