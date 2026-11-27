@@ -9,6 +9,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToOne;
 import lombok.Data;
 
 import java.math.BigDecimal;
@@ -39,4 +40,8 @@ public class CreditMovement {
     @ManyToOne
     @JoinColumn(name = "asta_id")
     private Auction asta;
+
+    @OneToOne
+    @JoinColumn(name = "richiesta_ricarica_id", unique = true)
+    private RechargeRequest richiestaRicarica;
 }

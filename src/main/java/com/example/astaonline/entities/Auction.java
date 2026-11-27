@@ -39,12 +39,27 @@ public class Auction {
     private BigDecimal incrementoMinimo;
 
     @Column(nullable = false)
+    private LocalDateTime dataCreazione;
+
+    @Column(nullable = false)
+    private LocalDateTime scadenzaIniziale;
+
+    @Column(nullable = false)
     private LocalDateTime scadenza;
+
+    @Column(nullable = false)
+    private LocalDateTime scadenzaMassima;
+
+    private LocalDateTime dataChiusura;
+
+    private LocalDateTime dataAnnullamento;
+
+    @Column(length = 500)
+    private String motivazioneAnnullamento;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private AuctionStatus stato = AuctionStatus.APERTA;
-
 
     @Version
     private Long version;
@@ -56,4 +71,8 @@ public class Auction {
     @ManyToOne
     @JoinColumn(name = "miglior_offerente_id")
     private User migliorOfferente;
+
+    @ManyToOne
+    @JoinColumn(name = "annullata_da_id")
+    private User annullataDa;
 }
