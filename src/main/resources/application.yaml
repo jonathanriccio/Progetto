@@ -16,3 +16,5 @@ asta:
     massimo: 1000.00
   anti-sniping:
     estensione-massima-secondi: 300
+  scheduler:
+    intervallo-secondi: 5

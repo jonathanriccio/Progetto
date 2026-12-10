@@ -311,6 +311,85 @@ public class AuctionService {
         return true;
     }
 
+    @Transactional
+    public Auction annullaAstaVenditore(Long auctionId, Long venditoreId) {
+        Auction asta = trovaAstaPerAnnullamento(auctionId, venditoreId);
+        User venditore = asta.getVenditore();
+
+        if (!venditore.getId().equals(venditoreId)) {
+            throw new DatiNonValidiException("Solo il venditore può annullare la propria asta");
+        }
+        if (asta.getMigliorOfferente() != null || bidRepository.existsByAstaId(auctionId)) {
+            throw new DatiNonValidiException("Il venditore non può annullare un'asta con offerte");
+        }
+
+        LocalDateTime adesso = verificaScadenzaAnnullamento(asta);
+        registraAnnullamento(asta, venditore, null, adesso);
+        return asta;
+    }
+
+    @Transactional
+    public Auction annullaAstaAmministratore(Long auctionId, Long amministratoreId, String motivazione) {
+        if (motivazione == null || motivazione.isBlank()) {
+            throw new DatiNonValidiException("La motivazione è obbligatoria");
+        }
+        motivazione = motivazione.strip();
+        if (motivazione.length() > 500) {
+            throw new DatiNonValidiException("La motivazione non può superare 500 caratteri");
+        }
+
+        Auction asta = trovaAstaPerAnnullamento(auctionId, amministratoreId);
+        User amministratore = userRepository.findById(amministratoreId).orElseThrow(
+                () -> new RisorsaNonTrovataException("Utente non trovato: " + amministratoreId));
+
+        LocalDateTime adesso = verificaScadenzaAnnullamento(asta);
+        User migliorOfferente = asta.getMigliorOfferente();
+        if (migliorOfferente != null) {
+            BigDecimal importo = asta.getPrezzoCorrente();
+            BigDecimal creditoBloccato = migliorOfferente.getCreditoBloccato();
+
+            if (creditoBloccato.compareTo(importo) < 0) {
+                throw new IllegalStateException("Credito bloccato del miglior offerente inconsistente");
+            }
+
+            migliorOfferente.setCreditoBloccato(creditoBloccato.subtract(importo));
+            registraMovimento(migliorOfferente, asta, MovementType.SBLOCCO, importo, adesso);
+        }
+
+        registraAnnullamento(asta, amministratore, motivazione, adesso);
+        return asta;
+    }
+
+    private Auction trovaAstaPerAnnullamento(Long auctionId, Long autoreId) {
+        if (auctionId == null || autoreId == null) {
+            throw new DatiNonValidiException("Identificativi obbligatori");
+        }
+
+        Auction asta = trovaAsta(auctionId);
+        if (asta.getStato() != AuctionStatus.APERTA) {
+            throw new AstaNonApertaException("L'asta non è aperta: " + auctionId);
+        }
+        return asta;
+    }
+
+
+    private LocalDateTime verificaScadenzaAnnullamento(Auction asta) {
+        LocalDateTime adesso = LocalDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS);
+        if (!adesso.isBefore(asta.getScadenza())) {
+            throw new AstaNonApertaException("L'asta è scaduta: " + asta.getId());
+        }
+        return adesso;
+    }
+
+
+    private void registraAnnullamento(
+            Auction asta, User autore, String motivazione, LocalDateTime adesso) {
+        asta.setStato(AuctionStatus.ANNULLATA);
+        asta.setAnnullataDa(autore);
+        asta.setDataAnnullamento(adesso);
+        asta.setMotivazioneAnnullamento(motivazione);
+    }
+
     private void registraMovimento(User utente, Auction asta, MovementType tipo, BigDecimal importo,
                                    LocalDateTime dataOra) {
         CreditMovement movimento = new CreditMovement();
